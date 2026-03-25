@@ -1,16 +1,9 @@
 storage:
-  local:
-    module: dagster.core.storage.local
-    class: LocalStorage
-    config:
-      base_dir: /opt/dagster/storage
-
-run_launcher:
-  module: dagster.core.launcher
-  class: DefaultRunLauncher
+  sqlite:
+    base_dir: /opt/dagster/home
 
 compute_logs:
   module: dagster.core.storage.local_compute_log_manager
   class: LocalComputeLogManager
   config:
-    base_dir: /opt/dagster/storage/logs
+    base_dir: /opt/dagster/home/storage

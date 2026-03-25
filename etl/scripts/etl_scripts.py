@@ -188,10 +188,11 @@ if __name__ == "__main__":
     import sys
     
     if len(sys.argv) < 2:
-        print("Usage: python etl_script.py YYYY-MM-DD")
-        sys.exit(1)
-    
-    date_str = sys.argv[1]
+        date_str = datetime.now().strftime('%Y-%m-%d')
+        logger.info(f"No date argument provided, using current date: {date_str}")
+    else:
+        date_str = sys.argv[1]
+
     api_base_url = os.getenv("API_BASE_URL", "http://localhost:8000")
     target_db_url = os.getenv("TARGET_DB_URL", "postgresql://target_user:target_pass@localhost:5432/target_db")
     

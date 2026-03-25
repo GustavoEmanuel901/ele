@@ -64,19 +64,18 @@ services:
     ports:
       - "3000:3000"
     environment:
+      DAGSTER_HOME: /opt/dagster/home
       TARGET_DB_URL: postgresql://target_user:target_pass@target-db:5432/target_db
       API_BASE_URL: http://api:8000
-    depends_on:
-      target-db:
-        condition: service_healthy
-      api:
-        condition: service_started
     volumes:
       - ./etl:/opt/dagster/app/etl
-      - ./dagster:/opt/dagster/app/dagster_home
+      - ./dagster-home:/opt/dagster/home
+      - ./dagster/workspace.yml:/opt/dagster/app/workspace.yaml
+      - ./dagster/dagster.yaml:/opt/dagster/home/dagster.yaml
+    working_dir: /opt/dagster/app
     networks:
       - ele-network
-    command: dagster-webserver -h 0.0.0.0 -p 3000
+    command: dagster-webserver -h 0.0.0.0 -p 3000 -w /opt/dagster/app/workspace.yaml
 
 networks:
   ele-network:

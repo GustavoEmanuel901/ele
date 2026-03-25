@@ -11,4 +11,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY scripts/ ./scripts/
 
-CMD ["python", "scripts/etl_script.py"]
+CMD ["python", "scripts/etl_scripts.py"]

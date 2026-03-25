@@ -1,0 +1,21 @@
+2026-03-25 16:14:02 +0000 - dagster - DEBUG - etl_job - 1cf977cb-afb0-4eca-bb3a-438ea72bf287 - 2483 - LOGS_CAPTURED - Started capturing logs in process (pid: 2483).
+2026-03-25 16:14:02 +0000 - dagster - DEBUG - etl_job - 1cf977cb-afb0-4eca-bb3a-438ea72bf287 - 2483 - daily_aggregated_data - STEP_START - Started execution of step "daily_aggregated_data".
+INFO:dagster_assets:Processando dados para 2026-03-25
+INFO:dagster_assets:API URL: http://api:8000
+INFO:dagster_assets:Target DB: postgresql://target_user:target_pass@target-db:5432/target_db
+INFO:dagster_assets:Banco alvo inicializado com sucesso
+INFO:dagster_assets:Buscando dados da API: http://api:8000/data
+INFO:dagster_assets:Parâmetros: {'start_date': '2026-03-25T00:00:00', 'end_date': '2026-03-25T23:59:59.999999', 'variables': 'wind_speed,power'}
+INFO:httpx:HTTP Request: GET http://api:8000/data?start_date=2026-03-25T00%3A00%3A00&end_date=2026-03-25T23%3A59%3A59.999999&variables=wind_speed%2Cpower "HTTP/1.1 200 OK"
+WARNING:dagster_assets:Nenhum dado encontrado para 2026-03-25
+2026-03-25 16:14:02 +0000 - dagster - WARNING - etl_job - 1cf977cb-afb0-4eca-bb3a-438ea72bf287 - daily_aggregated_data - The MaterializeResult returned from AssetKey(['daily_aggregated_data']) will be stored by the I/O manager. To bypass the I/O manager, add return type annotation '-> MaterializeResult' to AssetKey(['daily_aggregated_data']).
+2026-03-25 16:14:02 +0000 - dagster - DEBUG - etl_job - 1cf977cb-afb0-4eca-bb3a-438ea72bf287 - 2483 - daily_aggregated_data - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-03-25 16:14:02 +0000 - dagster - DEBUG - etl_job - 1cf977cb-afb0-4eca-bb3a-438ea72bf287 - daily_aggregated_data - Writing file at: /opt/dagster/home/storage/daily_aggregated_data using PickledObjectFilesystemIOManager...
+INFO:alembic.runtime.migration:Context impl SQLiteImpl.
+INFO:alembic.runtime.migration:Will assume non-transactional DDL.
+INFO:alembic.runtime.migration:Context impl SQLiteImpl.
+INFO:alembic.runtime.migration:Will assume non-transactional DDL.
+INFO:alembic.runtime.migration:Running stamp_revision  -> 46b412388816
+2026-03-25 16:14:03 +0000 - dagster - DEBUG - etl_job - 1cf977cb-afb0-4eca-bb3a-438ea72bf287 - 2483 - daily_aggregated_data - ASSET_MATERIALIZATION - Materialized value daily_aggregated_data.
+2026-03-25 16:14:03 +0000 - dagster - DEBUG - etl_job - 1cf977cb-afb0-4eca-bb3a-438ea72bf287 - 2483 - daily_aggregated_data - HANDLED_OUTPUT - Handled output "result" using IO manager "io_manager"
+2026-03-25 16:14:03 +0000 - dagster - DEBUG - etl_job - 1cf977cb-afb0-4eca-bb3a-438ea72bf287 - 2483 - daily_aggregated_data - STEP_SUCCESS - Finished execution of step "daily_aggregated_data" in 666ms.
