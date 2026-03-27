@@ -1,9 +1,8 @@
 # etl/etl_script.py
 import httpx
 import pandas as pd
-from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, ForeignKey
+from sqlalchemy import create_engine, Column, Integer, Float, DateTime
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker, relationship
 from datetime import datetime, timedelta
 import os
 import logging
@@ -13,49 +12,30 @@ logger = logging.getLogger(__name__)
 
 Base = declarative_base()
 
-# Target database models
-class Signal(Base):
-    __tablename__ = 'signal'
+# Target database model for aggregated data
+class AggregatedData(Base):
+    __tablename__ = 'aggregated_data'
     
     id = Column(Integer, primary_key=True)
-    name = Column(String(50), unique=True, nullable=False)
+    timestamp = Column(DateTime, nullable=False, index=True)
     
-    # Relationship
-    data_points = relationship("Data", back_populates="signal")
-
-class Data(Base):
-    __tablename__ = 'data'
+    # Wind speed aggregations
+    wind_speed_mean = Column(Float)
+    wind_speed_min = Column(Float)
+    wind_speed_max = Column(Float)
+    wind_speed_std = Column(Float)
     
-    id = Column(Integer, primary_key=True)
-    timestamp = Column(DateTime, nullable=False)
-    signal_id = Column(Integer, ForeignKey('signal.id'), nullable=False)
-    value = Column(Float, nullable=False)
-    
-    # Relationship
-    signal = relationship("Signal", back_populates="data_points")
+    # Power aggregations
+    power_mean = Column(Float)
+    power_min = Column(Float)
+    power_max = Column(Float)
+    power_std = Column(Float)
 
 def init_target_db(db_url):
-    """Initialize target database with tables and auxiliary data"""
+    """Initialize target database with tables"""
     engine = create_engine(db_url)
     Base.metadata.create_all(engine)
-    
-    # Insert auxiliary data (signals)
-    Session = sessionmaker(bind=engine)
-    session = Session()
-    
-    # Define signals
-    signals = ['wind_speed', 'power']
-    
-    for signal_name in signals:
-        existing = session.query(Signal).filter_by(name=signal_name).first()
-        if not existing:
-            signal = Signal(name=signal_name)
-            session.add(signal)
-            logger.info(f"Added signal: {signal_name}")
-    
-    session.commit()
-    session.close()
-    
+    logger.info("Target database initialized")
     return engine
 
 def fetch_data_from_api(date, api_base_url):
@@ -110,47 +90,19 @@ def aggregate_data(df, freq='10min'):
     return aggregated
 
 def save_to_target_db(df, db_url, date):
-    """Save aggregated data to target database"""
+    """Save aggregated data to target database using pandas.to_sql()"""
     engine = create_engine(db_url)
-    Session = sessionmaker(bind=engine)
-    session = Session()
     
-    # Get signal IDs
-    wind_signal = session.query(Signal).filter_by(name='wind_speed').first()
-    power_signal = session.query(Signal).filter_by(name='power').first()
+    # Use pandas to_sql for efficient bulk insert
+    df.to_sql(
+        'aggregated_data',
+        engine,
+        if_exists='append',
+        index=False,
+        method='multi'
+    )
     
-    # Prepare data for insertion
-    data_points = []
-    
-    for _, row in df.iterrows():
-        timestamp = row['timestamp']
-        
-        # Wind speed data points
-        for stat in ['mean', 'min', 'max', 'std']:
-            value = row[f'wind_speed_{stat}']
-            if not pd.isna(value):
-                data_points.append(Data(
-                    timestamp=timestamp,
-                    signal_id=wind_signal.id,
-                    value=value
-                ))
-        
-        # Power data points
-        for stat in ['mean', 'min', 'max', 'std']:
-            value = row[f'power_{stat}']
-            if not pd.isna(value):
-                data_points.append(Data(
-                    timestamp=timestamp,
-                    signal_id=power_signal.id,
-                    value=value
-                ))
-    
-    # Bulk insert
-    session.bulk_save_objects(data_points)
-    session.commit()
-    session.close()
-    
-    logger.info(f"Saved {len(data_points)} data points for date {date}")
+    logger.info(f"Saved {len(df)} aggregated records for date {date}")
 
 def run_etl(date_str, api_base_url, target_db_url):
     """Main ETL function"""

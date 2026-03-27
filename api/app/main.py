@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Query, HTTPException
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, column, select, table, text
 from datetime import datetime
 from typing import List, Optional
 import os
@@ -10,6 +10,13 @@ app = FastAPI(title="Source Database API")
 # Database connection
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://source_user:source_pass@localhost:5432/source_db")
 engine = create_engine(DATABASE_URL)
+
+# Whitelist de colunas permitidas para segurança contra SQL injection
+ALLOWED_COLUMNS = {
+    'wind_speed': 'wind_speed',
+    'power': 'power',
+    'ambient_temperature': 'ambient_temperature'
+}
 
 class DataResponse(BaseModel):
     timestamp: datetime
@@ -38,30 +45,39 @@ async def get_data(
     variables: Optional[str] = Query(None, description="Comma-separated variables: wind_speed,power,ambient_temperature")
 ):
     """Get data filtered by time range and selected variables"""
-    allowed_vars = ['wind_speed', 'power', 'ambient_temperature']
     
+    # Validar e construir lista de colunas solicitadas
     if variables:
-        requested_vars = [v.strip() for v in variables.split(',') if v.strip() in allowed_vars]
+        requested_vars = [v.strip() for v in variables.split(',') if v.strip()]
+        # Verificar se há variáveis inválidas
+        invalid_vars = [v for v in requested_vars if v not in ALLOWED_COLUMNS]
+        if invalid_vars:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Invalid variables: {', '.join(invalid_vars)}. Allowed: {', '.join(ALLOWED_COLUMNS.keys())}"
+            )
     else:
-        requested_vars = allowed_vars
+        requested_vars = list(ALLOWED_COLUMNS.keys())
     
-    if not requested_vars:
-        raise HTTPException(status_code=400, detail="No valid variables requested")
+    # Definir a tabela com SQLAlchemy (seguro contra SQL injection)
+    data_table = table(
+        'data',
+        column('timestamp'),
+        column('wind_speed'),
+        column('power'),
+        column('ambient_temperature')
+    )
     
-    select_clause = ['timestamp'] + requested_vars
-    query = text(f"""
-        SELECT {', '.join(select_clause)}
-        FROM data
-        WHERE timestamp BETWEEN :start_date AND :end_date
-        ORDER BY timestamp
-    """)
+    # Construir query SELECT com colunas seguras
+    columns_to_select = [data_table.c.timestamp] + [data_table.c[var] for var in requested_vars]
+    query = select(*columns_to_select).where(
+        (data_table.c.timestamp >= start_date) & 
+        (data_table.c.timestamp <= end_date)
+    ).order_by(data_table.c.timestamp)
     
     try:
         with engine.connect() as conn:
-            result = conn.execute(query, {
-                "start_date": start_date,
-                "end_date": end_date
-            })
+            result = conn.execute(query)
             
             data = []
             for row in result:
@@ -78,6 +94,6 @@ async def get_data(
 async def get_available_variables():
     """Get list of available variables"""
     return {
-        "variables": ["wind_speed", "power", "ambient_temperature"],
+        "variables": list(ALLOWED_COLUMNS.keys()),
         "description": "All variables are available in the data table"
     }

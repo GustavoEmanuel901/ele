@@ -65,6 +65,7 @@ services:
       - "3000:3000"
     environment:
       DAGSTER_HOME: /opt/dagster/home
+      SOURCE_DB_URL: postgresql://source_user:source_pass@source-db:5432/source_db
       TARGET_DB_URL: postgresql://target_user:target_pass@target-db:5432/target_db
       API_BASE_URL: http://api:8000
     volumes:
