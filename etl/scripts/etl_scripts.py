@@ -12,34 +12,29 @@ logger = logging.getLogger(__name__)
 
 Base = declarative_base()
 
-# Target database model for aggregated data
 class AggregatedData(Base):
     __tablename__ = 'aggregated_data'
     
     id = Column(Integer, primary_key=True)
     timestamp = Column(DateTime, nullable=False, index=True)
     
-    # Wind speed aggregations
     wind_speed_mean = Column(Float)
     wind_speed_min = Column(Float)
     wind_speed_max = Column(Float)
     wind_speed_std = Column(Float)
     
-    # Power aggregations
     power_mean = Column(Float)
     power_min = Column(Float)
     power_max = Column(Float)
     power_std = Column(Float)
 
 def init_target_db(db_url):
-    """Initialize target database with tables"""
     engine = create_engine(db_url)
     Base.metadata.create_all(engine)
     logger.info("Target database initialized")
     return engine
 
 def fetch_data_from_api(date, api_base_url):
-    """Fetch data from API for a specific date"""
     start_date = datetime.combine(date, datetime.min.time())
     end_date = datetime.combine(date, datetime.max.time())
     
@@ -61,39 +56,31 @@ def fetch_data_from_api(date, api_base_url):
         raise
 
 def aggregate_data(df, freq='10min'):
-    """Aggregate data to 10-minute intervals with statistics"""
     if df.empty:
         return pd.DataFrame()
     
-    # Set timestamp as index
     df['timestamp'] = pd.to_datetime(df['timestamp'])
     df.set_index('timestamp', inplace=True)
     
-    # Resample and aggregate
     aggregated = pd.DataFrame()
     
-    # Wind speed aggregations
     aggregated['wind_speed_mean'] = df['wind_speed'].resample(freq).mean()
     aggregated['wind_speed_min'] = df['wind_speed'].resample(freq).min()
     aggregated['wind_speed_max'] = df['wind_speed'].resample(freq).max()
     aggregated['wind_speed_std'] = df['wind_speed'].resample(freq).std()
     
-    # Power aggregations
     aggregated['power_mean'] = df['power'].resample(freq).mean()
     aggregated['power_min'] = df['power'].resample(freq).min()
     aggregated['power_max'] = df['power'].resample(freq).max()
     aggregated['power_std'] = df['power'].resample(freq).std()
     
-    # Reset index to get timestamp back as column
     aggregated.reset_index(inplace=True)
     
     return aggregated
 
 def save_to_target_db(df, db_url, date):
-    """Save aggregated data to target database using pandas.to_sql()"""
     engine = create_engine(db_url)
     
-    # Use pandas to_sql for efficient bulk insert
     df.to_sql(
         'aggregated_data',
         engine,
@@ -105,17 +92,13 @@ def save_to_target_db(df, db_url, date):
     logger.info(f"Saved {len(df)} aggregated records for date {date}")
 
 def run_etl(date_str, api_base_url, target_db_url):
-    """Main ETL function"""
     try:
-        # Parse date
         date = datetime.strptime(date_str, '%Y-%m-%d').date()
         
         logger.info(f"Starting ETL for date: {date}")
         
-        # Initialize target database
         init_target_db(target_db_url)
         
-        # Fetch data from API
         df_raw = fetch_data_from_api(date, api_base_url)
         logger.info(f"Fetched {len(df_raw)} records")
         
@@ -123,11 +106,9 @@ def run_etl(date_str, api_base_url, target_db_url):
             logger.warning(f"No data found for date {date}")
             return
         
-        # Aggregate data
         df_aggregated = aggregate_data(df_raw)
         logger.info(f"Aggregated to {len(df_aggregated)} 10-minute intervals")
         
-        # Save to target database
         save_to_target_db(df_aggregated, target_db_url, date)
         
         logger.info(f"ETL completed successfully for date {date}")

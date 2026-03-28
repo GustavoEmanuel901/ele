@@ -7,11 +7,9 @@ from pydantic import BaseModel
 
 app = FastAPI(title="Source Database API")
 
-# Database connection
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://source_user:source_pass@localhost:5432/source_db")
 engine = create_engine(DATABASE_URL)
 
-# Whitelist de colunas permitidas para segurança contra SQL injection
 ALLOWED_COLUMNS = {
     'wind_speed': 'wind_speed',
     'power': 'power',
@@ -30,7 +28,6 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
@@ -44,9 +41,7 @@ async def get_data(
     end_date: datetime = Query(..., description="End date (YYYY-MM-DD HH:MM:SS)"),
     variables: Optional[str] = Query(None, description="Comma-separated variables: wind_speed,power,ambient_temperature")
 ):
-    """Get data filtered by time range and selected variables"""
     
-    # Validar e construir lista de colunas solicitadas
     if variables:
         requested_vars = [v.strip() for v in variables.split(',') if v.strip()]
         # Verificar se há variáveis inválidas
@@ -59,7 +54,6 @@ async def get_data(
     else:
         requested_vars = list(ALLOWED_COLUMNS.keys())
     
-    # Definir a tabela com SQLAlchemy (seguro contra SQL injection)
     data_table = table(
         'data',
         column('timestamp'),
@@ -68,7 +62,6 @@ async def get_data(
         column('ambient_temperature')
     )
     
-    # Construir query SELECT com colunas seguras
     columns_to_select = [data_table.c.timestamp] + [data_table.c[var] for var in requested_vars]
     query = select(*columns_to_select).where(
         (data_table.c.timestamp >= start_date) & 
@@ -92,7 +85,6 @@ async def get_data(
 
 @app.get("/data/available-variables")
 async def get_available_variables():
-    """Get list of available variables"""
     return {
         "variables": list(ALLOWED_COLUMNS.keys()),
         "description": "All variables are available in the data table"
